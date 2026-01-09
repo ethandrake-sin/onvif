@@ -187,17 +187,19 @@ func NewDevice(params DeviceParams) (*Device, error) {
 	getCapabilities := device.GetCapabilities{Category: "All"}
 
 	resp, err := dev.CallMethod(getCapabilities)
-
-	if err != nil || resp.StatusCode != http.StatusOK {
-		if resp.Body != nil {
+	if err != nil {
+		if resp != nil && resp.Body != nil {
 			resp.Body.Close()
 		}
-		return nil, errors.New("camera is not available at " + dev.params.Xaddr + " or it does not support ONVIF services")
+		return nil, err
 	}
 	defer resp.Body.Close()
 
-	err = dev.getSupportedServices(resp)
-	if err != nil {
+	if resp.StatusCode != http.StatusOK {
+		return nil, errors.New("camera is not available at " + dev.params.Xaddr + " or it does not support ONVIF services")
+	}
+
+	if err := dev.getSupportedServices(resp); err != nil {
 		return nil, err
 	}
 
